@@ -31,6 +31,8 @@ Warehouse execution may request an Inventory operation, but must not write Inven
 - Domain contains warehouse invariants and must not import framework, JDBC, HTTP or Inventory persistence implementations.
 - Application owns use cases and outbound ports. Inventory integration is a port, not a compile-time dependency on Inventory's implementation or database.
 - Persistence and artifact storage implement application-owned ports.
+- `warehouse-application` owns `InventoryWarehouseGateway` as an outbound port and has no dependency on Inventory implementation/domain artifacts.
+- `warehouse-integration-inventory` is an integration adapter module; it implements the port using `TenantScopedInventoryService`. Keep this dependency outside the Warehouse domain/application core.
 - Future REST, messaging, scanner, RFID, automation and device integrations belong in inbound/outbound adapters, not domain classes.
 - Keep composition explicit so the same domain behavior can run in a modular monolith or behind a standalone service adapter.
 
