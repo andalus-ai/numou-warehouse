@@ -1,4 +1,6 @@
-package tech.kayys.numou.warehouse.application;
+package tech.kayys.numou.warehouse.integration.inventory;
+
+import tech.kayys.numou.warehouse.application.InventoryWarehouseGateway;
 import tech.kayys.numou.inventory.application.TenantScopedInventoryService;
 import tech.kayys.numou.inventory.domain.inventory.*;
 import tech.kayys.numou.inventory.domain.reservation.ReservationId;
