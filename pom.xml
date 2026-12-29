@@ -5,5 +5,5 @@
   <artifactId>numou-warehouse</artifactId><packaging>pom</packaging>
   <name>Numou Warehouse</name>
   <description>Independent warehouse management and physical execution bounded context.</description>
-  <modules><module>warehouse-domain</module><module>warehouse-application</module><module>warehouse-artifact-filesystem</module><module>warehouse-persistence-jdbc</module></modules>
+  <modules><module>warehouse-domain</module><module>warehouse-application</module><module>warehouse-artifact-filesystem</module><module>warehouse-persistence-jdbc</module><module>warehouse-integration-inventory</module></modules>
 </project>
