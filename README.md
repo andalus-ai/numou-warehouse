@@ -23,6 +23,7 @@ It does **not** own the authoritative stock ledger, stock balances, reservations
 - `warehouse-application`: execution use cases, ports, idempotency, recovery and audit orchestration.
 - `warehouse-persistence-jdbc`: JDBC repositories, outbox persistence and PostgreSQL migrations.
 - `warehouse-artifact-filesystem`: filesystem implementation of the recovery audit artifact-store port.
+- `warehouse-integration-inventory`: concrete adapter implementing the Warehouse-owned inventory gateway port using the tenant-scoped Inventory application API.
 
 ## Architecture
 
