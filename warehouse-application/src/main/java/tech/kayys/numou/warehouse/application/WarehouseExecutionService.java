@@ -21,6 +21,37 @@ public final class WarehouseExecutionService {
  public WarehouseWorkOrder execute(String t,String id,String line,BigDecimal qty,String context,String key){return mutate(t,id,key,"execute",line+"|"+decimal(qty)+"|"+(context==null?"":context),o->o.execute(line,qty,context));}
  public WarehouseWorkOrder complete(String t,String id,String key){return mutate(t,id,key,"complete","",WarehouseWorkOrder::complete);}
  public WarehouseWorkOrder cancel(String t,String id,String key){return mutate(t,id,key,"cancel","",WarehouseWorkOrder::cancel);}
+ /**
+  * Records an inspected result for one line of a completed receiving work order.
+  * The Warehouse aggregate revision, receipt idempotency receipt and versioned integration
+  * event are committed atomically by the repository adapter.
+  */
+ public WarehouseWorkOrder completeReceiptInspection(WarehouseReceiptInspectionCommand command){
+  Objects.requireNonNull(command,"command");
+  String t=command.tenantId(),key=command.idempotencyKey();
+  String fp=hash("receipt-inspection",t,command.workOrderId(),command.warehouseLineId(),
+   command.receiptId(),command.purchaseOrderId(),command.purchaseOrderLineId(),
+   command.correlationId(),command.inspectorId(),decimal(command.acceptedQuantity()),
+   decimal(command.rejectedQuantity()));
+  Optional<WarehouseWorkOrder> replay=replay(t,key,fp);
+  if(replay.isPresent())return replay.get();
+  WarehouseWorkOrder old=repo.find(t,command.workOrderId())
+   .orElseThrow(()->new IllegalArgumentException("Warehouse work order not found"));
+  if(old.type()!=WarehouseWorkType.RECEIVING)
+   throw new IllegalStateException("Receipt inspection requires a receiving work order");
+  if(old.status()!=WarehouseWorkStatus.COMPLETED)
+   throw new IllegalStateException("Receiving work must be completed before inspection");
+  WarehouseWorkLine line=old.lines().stream()
+   .filter(candidate->candidate.lineId().equals(command.warehouseLineId()))
+   .findFirst().orElseThrow(()->new IllegalArgumentException("Warehouse line not found"));
+  BigDecimal inspected=command.acceptedQuantity().add(command.rejectedQuantity());
+  if(inspected.compareTo(line.executedQuantity())!=0)
+   throw new IllegalArgumentException("Accepted plus rejected quantity must equal executed receiving quantity");
+  WarehouseWorkOrder next=old.recordReceiptInspection();
+  WarehouseOutboxEvent event=WarehouseOutboxEvent.receiptInspectionCompleted(next,line,command);
+  return repo.commit(t,old.version(),next,key,fp,List.of(event)).order();
+ }
+
  private WarehouseWorkOrder mutate(String tenant,String id,String key,String op,String args,UnaryOperator<WarehouseWorkOrder> f){
   String t=req(tenant,"tenantId"),k=req(key,"commandKey"),work=req(id,"workOrderId"),fp=hash(op,t,work,args);
   Optional<WarehouseWorkOrder> replay=replay(t,k,fp);if(replay.isPresent())return replay.get();
