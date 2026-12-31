@@ -34,7 +34,7 @@ public record WarehouseReceiptInspectionCommand(
 
     /** Receipt ID plus Warehouse line is the stable command idempotency scope. */
     public String idempotencyKey() {
-        return "receipt-inspection:" + receiptId + ":" + warehouseLineId;
+        return "receipt-inspection:" + workOrderId + ":" + warehouseLineId;
     }
 
     private static String required(String value, String name) {
