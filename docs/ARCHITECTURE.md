@@ -56,3 +56,21 @@ Do not move general workflow, generic audit, document storage, identity, authori
 The original `warehouse/` reactor subtree was copied intact from `numou-supply-chain` and promoted to this repository root. The former parent relationship to `numou-supply` was replaced with the Numou framework parent. The module POMs and package names remain stable to minimize source churn.
 
 The former source repository must retain no duplicate Warehouse implementation after its own follow-up cleanup. That source cleanup is intentionally separate from this extraction PR so the new repository can be reviewed and validated before deleting the source subtree.
+
+
+## Receipt inspection integration event
+
+Warehouse publishes `warehouse.receipt-inspection-completed.v1` after a receiving work order is completed and an inspection result is recorded for a work line. The event carries:
+
+- stable `eventId`, `eventType`, `schemaVersion`, `tenantId`, `correlationId` and `occurredAt`;
+- Warehouse work-order, work-line and physical receipt references;
+- Procurement purchase-order and purchase-order-line references;
+- item reference, UOM, accepted quantity, rejected quantity and inspector identity.
+
+Accepted plus rejected quantity must equal the executed quantity on the receiving work line. Only receiving work orders in COMPLETED state can publish this result. Inspection command idempotency is scoped to tenant + work order + work line; a conflicting replay is rejected.
+
+The event is inserted in the existing transactional Warehouse outbox in the same JDBC transaction as the work-order revision and command receipt. The existing lease-based JDBC outbox claim mechanism implements the application-owned dispatch port. `WarehouseOutboxDispatcher` delegates transport to an injected publisher adapter, marks successful deliveries, and releases failures for retry.
+
+Delivery is **at least once**, not exactly once. A crash after broker acceptance but before outbox acknowledgement can redeliver the same event. Publishers must preserve `eventId`; consumers must deduplicate by that ID. The transport adapter is intentionally not coupled to Kafka, HTTP, or a specific broker.
+
+The event does not carry a Finance ledger identifier: that is not Warehouse-owned data. The Procurement adapter must resolve/enrich the PO ledger context from its own authoritative purchase-order record when mapping the event to Procurement's `WarehouseReceiptResult`. Warehouse does not post stock; Inventory remains authoritative for stock movements and balances.
