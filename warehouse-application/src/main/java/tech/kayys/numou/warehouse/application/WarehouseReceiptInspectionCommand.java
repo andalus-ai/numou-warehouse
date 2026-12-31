@@ -32,7 +32,7 @@ public record WarehouseReceiptInspectionCommand(
         }
     }
 
-    /** Receipt ID plus Warehouse line is the stable command idempotency scope. */
+    /** One inspection result per tenant-scoped Warehouse work order line. */
     public String idempotencyKey() {
         return "receipt-inspection:" + workOrderId + ":" + warehouseLineId;
     }
