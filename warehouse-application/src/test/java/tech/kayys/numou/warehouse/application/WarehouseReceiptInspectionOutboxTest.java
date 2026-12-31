@@ -39,8 +39,8 @@ class WarehouseReceiptInspectionOutboxTest {
                 .findFirst().orElseThrow();
         assertEquals(result.id(), event.aggregateId());
         assertEquals(result.version(), event.aggregateVersion());
-        assertTrue(event.payload().contains("\"acceptedQuantity\":\"4\""));
-        assertTrue(event.payload().contains("\"rejectedQuantity\":\"1\""));
+        assertTrue(event.payload().contains("\"acceptedQuantity\":4"));
+        assertTrue(event.payload().contains("\"rejectedQuantity\":1"));
         assertTrue(event.payload().contains("\"purchaseOrderLineId\":\"PO-LINE-1\""));
         assertTrue(event.payload().contains(event.eventId()));
 
