@@ -43,8 +43,8 @@ public record WarehouseOutboxEvent(String eventId, String tenantId, String aggre
                 + "\\"purchaseOrderLineId\\":\\"" + json(command.purchaseOrderLineId()) + "\\","
                 + "\\"itemReference\\":\\"" + json(line.itemReference()) + "\\","
                 + "\\"unitOfMeasure\\":\\"" + json(line.uom()) + "\\","
-                + "\\"acceptedQuantity\\":\\"" + command.acceptedQuantity().toPlainString() + "\\","
-                + "\\"rejectedQuantity\\":\\"" + command.rejectedQuantity().toPlainString() + "\\","
+                + "\"acceptedQuantity\":" + command.acceptedQuantity().toPlainString() + ","
+                + "\"rejectedQuantity\":" + command.rejectedQuantity().toPlainString() + ","
                 + "\\"inspectorId\\":\\"" + json(command.inspectorId()) + "\\""
                 + "}";
         return new WarehouseOutboxEvent(eventId, order.tenantId(), order.id(), order.version(),
