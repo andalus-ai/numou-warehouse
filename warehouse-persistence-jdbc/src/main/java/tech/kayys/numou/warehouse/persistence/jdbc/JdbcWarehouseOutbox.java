@@ -1,5 +1,7 @@
 package tech.kayys.numou.warehouse.persistence.jdbc;
 
+import tech.kayys.numou.warehouse.application.WarehouseOutboxDispatchPort;
+
 import javax.sql.DataSource;
 import java.sql.*;
 import java.time.Duration;
@@ -7,7 +9,7 @@ import java.time.Instant;
 import java.util.*;
 
 /** PostgreSQL outbox dispatcher port with bounded, lease-based claims for multiple workers. */
-public final class JdbcWarehouseOutbox {
+public final class JdbcWarehouseOutbox implements WarehouseOutboxDispatchPort {
     private final DataSource dataSource;
     public JdbcWarehouseOutbox(DataSource dataSource) { this.dataSource = Objects.requireNonNull(dataSource); }
 
@@ -15,7 +17,7 @@ public final class JdbcWarehouseOutbox {
      * Claims a bounded batch. SKIP LOCKED prevents concurrent workers selecting the same
      * rows in one transaction; claim_until makes claims recoverable after worker crashes.
      */
-    public List<OutboxRecord> claim(String workerId, int limit, Duration lease) {
+    @Override public List<WarehouseOutboxDispatchPort.ClaimedEvent> claim(String workerId, int limit, Duration lease) {
         if (workerId == null || workerId.isBlank()) throw new IllegalArgumentException("workerId required");
         if (limit < 1 || limit > 500) throw new IllegalArgumentException("limit must be 1..500");
         if (lease == null || lease.isZero() || lease.isNegative() || lease.compareTo(Duration.ofHours(1)) > 0)
@@ -29,9 +31,9 @@ public final class JdbcWarehouseOutbox {
             try (PreparedStatement p = c.prepareStatement(sql)) {
                 p.setTimestamp(1, Timestamp.from(now)); p.setInt(2, limit); p.setString(3, workerId.trim());
                 p.setTimestamp(4, Timestamp.from(until));
-                List<OutboxRecord> result = new ArrayList<>();
+                List<WarehouseOutboxDispatchPort.ClaimedEvent> result = new ArrayList<>();
                 try (ResultSet rs = p.executeQuery()) {
-                    while (rs.next()) result.add(new OutboxRecord(rs.getString(1), rs.getString(2), rs.getString(3),
+                    while (rs.next()) result.add(new WarehouseOutboxDispatchPort.ClaimedEvent(rs.getString(1), rs.getString(2), rs.getString(3),
                             rs.getLong(4), rs.getString(5), rs.getString(6), rs.getTimestamp(7).toInstant(),
                             rs.getInt(8), workerId.trim(), until));
                 }
@@ -43,12 +45,12 @@ public final class JdbcWarehouseOutbox {
         } catch (SQLException e) { throw new IllegalStateException("Unable to claim warehouse outbox events", e); }
     }
 
-    public void markPublished(String eventId, String workerId) {
+    @Override public void markPublished(String eventId, String workerId) {
         updateClaimed("UPDATE warehouse_outbox_event SET published_at=?,claim_owner=NULL,claim_until=NULL,last_error=NULL WHERE event_id=? AND claim_owner=? AND published_at IS NULL",
                 Timestamp.from(Instant.now()), eventId, workerId, null);
     }
 
-    public void releaseForRetry(String eventId, String workerId, String error) {
+    @Override public void releaseForRetry(String eventId, String workerId, String error) {
         String safeError = error == null ? "Unspecified publishing failure" : error;
         if (safeError.length() > 4000) safeError = safeError.substring(0, 4000);
         updateClaimed("UPDATE warehouse_outbox_event SET claim_owner=NULL,claim_until=NULL,last_error=? WHERE event_id=? AND claim_owner=? AND published_at IS NULL",
@@ -65,7 +67,4 @@ public final class JdbcWarehouseOutbox {
         } catch (SQLException e) { throw new IllegalStateException("Unable to update warehouse outbox claim", e); }
     }
 
-    public record OutboxRecord(String eventId, String tenantId, String aggregateId, long aggregateVersion,
-                               String eventType, String payload, Instant occurredAt, int deliveryAttempts,
-                               String claimOwner, Instant claimUntil) { }
 }
