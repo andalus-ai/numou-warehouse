@@ -15,8 +15,8 @@ public record WarehouseOutboxEvent(String eventId, String tenantId, String aggre
 
     public static WarehouseOutboxEvent changed(String tenant, String id, long version,
                                                 String type, String from, String to) {
-        String payload = "{\"type\":\"" + json(type) + "\",\"previousStatus\":\"" + json(from) + "\",\"nextStatus\":\"" + json(to) + "\"}";
-                + json(from) + "\\",\\"nextStatus\\":\\"" + json(to) + "\\"}";
+        String payload = "{\"type\":\"" + json(type) + "\",\"previousStatus\":\""
+                + json(from) + "\",\"nextStatus\":\"" + json(to) + "\"}";
         return new WarehouseOutboxEvent(UUID.randomUUID().toString(), tenant, id, version,
                 "warehouse.work-state-changed.v1", payload, Instant.now());
     }
@@ -29,20 +29,20 @@ public record WarehouseOutboxEvent(String eventId, String tenantId, String aggre
             WarehouseWorkOrder order, WarehouseWorkLine line, WarehouseReceiptInspectionCommand command) {
         String eventId = UUID.randomUUID().toString();
         Instant occurredAt = Instant.now();
-        String payload = "{\"type\":\"" + json(type) + "\",\"previousStatus\":\"" + json(from) + "\",\"nextStatus\":\"" + json(to) + "\"}";
-                + "\"eventId\":\"" + json(eventId) + "\",
-                + "\"eventType\":\"" + RECEIPT_INSPECTION_COMPLETED_V1 + "\",
-                + "\"schemaVersion\":1,
-                + "\"tenantId\":\"" + json(order.tenantId()) + "\",
-                + "\"correlationId\":\"" + json(command.correlationId()) + "\",
-                + "\"occurredAt\":\"" + occurredAt + "\",
-                + "\"warehouseWorkOrderId\":\"" + json(order.id()) + "\",
-                + "\"warehouseLineId\":\"" + json(line.lineId()) + "\",
-                + "\"warehouseReceiptId\":\"" + json(command.receiptId()) + "\",
-                + "\"purchaseOrderId\":\"" + json(command.purchaseOrderId()) + "\",
-                + "\"purchaseOrderLineId\":\"" + json(command.purchaseOrderLineId()) + "\",
-                + "\"itemReference\":\"" + json(line.itemReference()) + "\",
-                + "\"unitOfMeasure\":\"" + json(line.uom()) + "\",
+        String payload = "{"
+                + "\"eventId\":\"" + json(eventId) + "\","
+                + "\"eventType\":\"" + RECEIPT_INSPECTION_COMPLETED_V1 + "\","
+                + "\"schemaVersion\":1,"
+                + "\"tenantId\":\"" + json(order.tenantId()) + "\","
+                + "\"correlationId\":\"" + json(command.correlationId()) + "\","
+                + "\"occurredAt\":\"" + occurredAt + "\","
+                + "\"warehouseWorkOrderId\":\"" + json(order.id()) + "\","
+                + "\"warehouseLineId\":\"" + json(line.lineId()) + "\","
+                + "\"warehouseReceiptId\":\"" + json(command.receiptId()) + "\","
+                + "\"purchaseOrderId\":\"" + json(command.purchaseOrderId()) + "\","
+                + "\"purchaseOrderLineId\":\"" + json(command.purchaseOrderLineId()) + "\","
+                + "\"itemReference\":\"" + json(line.itemReference()) + "\","
+                + "\"unitOfMeasure\":\"" + json(line.uom()) + "\","
                 + "\"acceptedQuantity\":" + command.acceptedQuantity().toPlainString() + ","
                 + "\"rejectedQuantity\":" + command.rejectedQuantity().toPlainString() + ","
                 + "\"inspectorId\":\"" + json(command.inspectorId()) + "\""
