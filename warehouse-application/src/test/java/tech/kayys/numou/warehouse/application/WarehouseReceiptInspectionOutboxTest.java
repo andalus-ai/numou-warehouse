@@ -43,6 +43,13 @@ class WarehouseReceiptInspectionOutboxTest {
         assertTrue(event.payload().contains("\"rejectedQuantity\":\"1\""));
         assertTrue(event.payload().contains("\"purchaseOrderLineId\":\"PO-LINE-1\""));
         assertTrue(event.payload().contains(event.eventId()));
+
+        WarehouseReceiptInspectionCommand conflictingReplay = new WarehouseReceiptInspectionCommand(
+                "tenant-a", order.id(), "WH-LINE-1", "WH-GR-DIFFERENT", "PO-100", "PO-LINE-1",
+                "corr-100", "inspector-1", new BigDecimal("4"), BigDecimal.ONE);
+        assertThrows(IllegalStateException.class, () -> service.completeReceiptInspection(conflictingReplay));
+        assertEquals(1, repository.events.stream()
+                .filter(e -> WarehouseOutboxEvent.RECEIPT_INSPECTION_COMPLETED_V1.equals(e.eventType())).count());
     }
 
     @Test
